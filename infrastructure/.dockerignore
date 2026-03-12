@@ -1,0 +1,11 @@
+# .dockerignore de suporte (copie para a raiz do build quando necessário)
+# Uso: na pasta do step, use um .dockerignore que ignore venv, __pycache__, etc.
+__pycache__
+*.py[cod]
+.venv
+venv
+.env
+.git
+.pytest_cache
+*.md
+tests

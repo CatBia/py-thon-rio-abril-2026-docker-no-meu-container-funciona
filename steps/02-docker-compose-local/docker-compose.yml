@@ -1,0 +1,57 @@
+# ============================================================
+# Passo 2: Docker Compose - App + Postgres (PythOnRio 2026)
+# ============================================================
+# Redes isoladas, healthchecks, volumes para dados e Hot Reload.
+# Execute na pasta steps/02-docker-compose-local/:
+#   docker compose up -d
+#   docker compose up   (com logs no terminal, para dev)
+# ============================================================
+
+services:
+  db:
+    image: postgres:16-alpine
+    environment:
+      POSTGRES_USER: postgres
+      POSTGRES_PASSWORD: postgres
+      POSTGRES_DB: tutorial
+    volumes:
+      - postgres_data:/var/lib/postgresql/data
+    networks:
+      - backend
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U postgres -d tutorial"]
+      interval: 3s
+      timeout: 3s
+      retries: 5
+      start_period: 5s
+
+  app:
+    build:
+      context: .
+      dockerfile: Dockerfile
+    ports:
+      - "8000:8000"
+    environment:
+      DATABASE_URL: postgresql://postgres:postgres@db:5432/tutorial
+    depends_on:
+      db:
+        condition: service_healthy
+    networks:
+      - backend
+    volumes:
+      # Hot Reload: monta o código local; com uvicorn --reload a app reinicia ao editar
+      - .:/app
+    command: uvicorn app:app --host 0.0.0.0 --port 8000 --reload
+    healthcheck:
+      test: ["CMD", "python", "-c", "import urllib.request; urllib.request.urlopen('http://localhost:8000/health')"]
+      interval: 5s
+      timeout: 3s
+      retries: 3
+      start_period: 10s
+
+volumes:
+  postgres_data:
+
+networks:
+  backend:
+    driver: bridge
